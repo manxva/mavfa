@@ -114,6 +114,72 @@
       padding: 20px 16px 64px;
     }
 
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .search-wrap {
+      flex: 1;
+      min-width: 190px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-input {
+      flex: 1;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .manhwa-badge-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      flex-wrap: wrap;
+    }
+
+    .manhwa-badge-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-2);
+      white-space: nowrap;
+    }
+
+    .manhwa-select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .manhwa-select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
     .status {
       font-size: 13px;
       color: var(--muted);
@@ -286,6 +352,11 @@
       border-color: var(--accent);
     }
 
+    .btn.small {
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+
     .pages {
       display: flex;
       flex-direction: column;
@@ -352,6 +423,41 @@
       outline: none;
       border-color: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .row-inline {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .row-inline input {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .manhwa-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .manhwa-chip {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .manhwa-chip.active {
+      background: rgba(255, 77, 141, 0.22);
+      border-color: var(--accent);
+      color: var(--accent-2);
+      font-weight: 700;
     }
 
     .file-box {
@@ -530,7 +636,7 @@
 </head>
 <body>
   <header>
-    <div class="brand" onclick="showCatalog()">Любофь Манхва</div>
+    <div class="brand" id="headerBrand" onclick="showCatalog()">Любофь Манхва</div>
     <button class="menu-btn" onclick="toggleMenu()">⋮</button>
   </header>
 
@@ -540,10 +646,27 @@
   </div>
 
   <div class="container">
-    <div class="status" id="status">Загрузка глав...</div>
-
     <!-- Каталог -->
     <div id="catalogView">
+      <div class="top-bar">
+        <div class="search-wrap">
+          <input
+            type="text"
+            class="search-input"
+            id="chapterSearchInput"
+            placeholder="Поиск главы по цифре (например: 1 или 2)..."
+            oninput="renderCatalog()"
+          />
+          <button type="button" class="btn secondary small" onclick="clearChapterSearch()">✕</button>
+        </div>
+
+        <div class="manhwa-badge-box">
+          <span class="manhwa-badge-label" id="activeManhwaBadge">манхва любофь</span>
+          <select class="manhwa-select" id="catalogManhwaSelect" onchange="onCatalogManhwaChange(this.value)"></select>
+        </div>
+      </div>
+
+      <div class="status" id="status">Загрузка глав...</div>
       <div class="chapters-grid" id="chaptersList"></div>
     </div>
 
@@ -584,6 +707,22 @@
     <!-- Админка -->
     <div id="adminView" style="display:none;">
       <div class="panel" style="margin-bottom: 20px;">
+        <h3>Создать или выбрать манхву</h3>
+        <label>Название новой манхвы (любое, например: манхва любофь, тени ночи...)</label>
+        <div class="row-inline">
+          <input
+            type="text"
+            id="newManhwaNameInput"
+            placeholder="Например: новая манхва"
+            onkeydown="if(event.key==='Enter') createNewManhwa()"
+          />
+          <button type="button" class="btn small" onclick="createNewManhwa()">Создать манхву</button>
+        </div>
+        <label>Активная манхва (для неё выкладываются и редактируются главы):</label>
+        <div class="manhwa-chips" id="adminManhwaChips"></div>
+      </div>
+
+      <div class="panel" style="margin-bottom: 20px;">
         <div class="panel-header">
           <h3 id="editorHeading">Новая глава из галереи</h3>
           <button class="btn secondary" id="cancelEditBtn" style="display:none; padding: 7px 12px; font-size: 13px;" onclick="cancelEditChapter()">
@@ -612,7 +751,7 @@
       </div>
 
       <div class="panel">
-        <h3>Опубликованные главы</h3>
+        <h3>Опубликованные главы (<span id="adminManhwaTitleSpan">манхва любофь</span>)</h3>
         <div id="adminChaptersList" style="display:flex; flex-direction:column; gap:8px;"></div>
       </div>
     </div>
@@ -625,7 +764,14 @@
     const CHAPTERS_FILE = "chapters.json";
     const ADMIN_CODE = "ROZA88";
     const TOKEN_STORAGE_KEY = "manxva_gh_token";
+    const BACKUP_CHAPTERS_KEY = "manxva_chapters_backup_v1";
+    const BACKUP_MANHWAS_KEY = "manxva_manhwas_backup_v1";
+    const SELECTED_MANHWA_KEY = "manxva_selected_manhwa_v1";
 
+    const DEFAULT_MANHWA = "манхва любофь";
+
+    let manhwas = [DEFAULT_MANHWA];
+    let currentManhwa = localStorage.getItem(SELECTED_MANHWA_KEY) || DEFAULT_MANHWA;
     let chapters = [];
     let currentChapterIndex = -1;
     let readerSessionId = 0;
@@ -653,6 +799,110 @@
       document.getElementById("dropdown").classList.remove("open");
     }
 
+    function normalizeChapters(rawList) {
+      if (!Array.isArray(rawList)) return [];
+      return rawList.map((ch, i) => ({
+        id: ch.id || `ch_${i}_${Date.now()}`,
+        number: String(ch.number ?? "").trim(),
+        title: ch.title || "",
+        manhwa: (ch.manhwa && String(ch.manhwa).trim()) || DEFAULT_MANHWA,
+        images: Array.isArray(ch.images) ? ch.images : []
+      }));
+    }
+
+    function syncManhwasList() {
+      const set = new Set([DEFAULT_MANHWA, ...manhwas]);
+      chapters.forEach((ch) => {
+        if (ch.manhwa) set.add(ch.manhwa);
+      });
+      manhwas = Array.from(set);
+      if (!manhwas.includes(currentManhwa)) {
+        currentManhwa = DEFAULT_MANHWA;
+      }
+      localStorage.setItem(SELECTED_MANHWA_KEY, currentManhwa);
+      localStorage.setItem(BACKUP_MANHWAS_KEY, JSON.stringify(manhwas));
+      localStorage.setItem(BACKUP_CHAPTERS_KEY, JSON.stringify(chapters));
+      renderManhwaControls();
+    }
+
+    function renderManhwaControls() {
+      document.getElementById("headerBrand").textContent = currentManhwa || "Любофь Манхва";
+      document.getElementById("activeManhwaBadge").textContent = currentManhwa;
+      document.getElementById("adminManhwaTitleSpan").textContent = currentManhwa;
+
+      const selectEl = document.getElementById("catalogManhwaSelect");
+      selectEl.innerHTML = "";
+      manhwas.forEach((name) => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        if (name === currentManhwa) opt.selected = true;
+        selectEl.appendChild(opt);
+      });
+
+      const chipsEl = document.getElementById("adminManhwaChips");
+      chipsEl.innerHTML = "";
+      manhwas.forEach((name) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "manhwa-chip" + (name === currentManhwa ? " active" : "");
+        chip.textContent = name;
+        chip.onclick = () => selectManhwa(name);
+        chipsEl.appendChild(chip);
+      });
+    }
+
+    function selectManhwa(name) {
+      if (!name) return;
+      currentManhwa = name;
+      localStorage.setItem(SELECTED_MANHWA_KEY, currentManhwa);
+      if (editingChapterId) {
+        cancelEditChapter();
+      }
+      renderManhwaControls();
+      renderCatalog();
+      renderAdminChapters();
+    }
+
+    window.onCatalogManhwaChange = (value) => {
+      selectManhwa(value);
+    };
+
+    window.createNewManhwa = () => {
+      const input = document.getElementById("newManhwaNameInput");
+      const name = input.value.trim();
+      if (!name) return;
+      if (!manhwas.includes(name)) {
+        manhwas.push(name);
+      }
+      input.value = "";
+      selectManhwa(name);
+    };
+
+    window.clearChapterSearch = () => {
+      document.getElementById("chapterSearchInput").value = "";
+      renderCatalog();
+    };
+
+    function getFilteredManhwaChapters() {
+      const query = (document.getElementById("chapterSearchInput")?.value || "").trim().toLowerCase();
+      return chapters
+        .filter((ch) => (ch.manhwa || DEFAULT_MANHWA) === currentManhwa)
+        .filter((ch) => {
+          if (!query) return true;
+          const numStr = String(ch.number || "").toLowerCase();
+          return numStr.includes(query);
+        })
+        .sort((a, b) => {
+          const na = parseFloat(a.number);
+          const nb = parseFloat(b.number);
+          if (!Number.isNaN(na) && !Number.isNaN(nb) && na !== nb) {
+            return na - nb;
+          }
+          return String(a.number).localeCompare(String(b.number), "ru", { numeric: true });
+        });
+    }
+
     window.showCatalog = async () => {
       readerSessionId++;
       hideAllViews();
@@ -661,10 +911,11 @@
     };
 
     function updateNavButtons() {
+      const list = getFilteredManhwaChapters();
       const prevBtn = document.getElementById("prevChapterBtn");
       const nextBtn = document.getElementById("nextChapterBtn");
       prevBtn.disabled = currentChapterIndex <= 0;
-      nextBtn.disabled = currentChapterIndex < 0 || currentChapterIndex >= chapters.length - 1;
+      nextBtn.disabled = currentChapterIndex < 0 || currentChapterIndex >= list.length - 1;
     }
 
     function updateLoaderProgress(loaded, total) {
@@ -704,16 +955,17 @@
     }
 
     window.openChapter = async (id) => {
-      const idx = chapters.findIndex((item) => item.id === id);
+      const listChapters = getFilteredManhwaChapters();
+      const idx = listChapters.findIndex((item) => item.id === id);
       if (idx === -1) return;
       currentChapterIndex = idx;
       const session = ++readerSessionId;
-      const ch = chapters[idx];
+      const ch = listChapters[idx];
 
       hideAllViews();
       document.getElementById("readerView").style.display = "block";
       document.getElementById("readerTitle").textContent =
-        `Глава ${ch.number}${ch.title ? " — " + ch.title : ""}`;
+        `${ch.manhwa || currentManhwa} — Глава ${ch.number}${ch.title ? " — " + ch.title : ""}`;
 
       const pagesEl = document.getElementById("pagesList");
       pagesEl.innerHTML = "";
@@ -756,9 +1008,10 @@
     };
 
     window.openAdjacentChapter = (delta) => {
+      const listChapters = getFilteredManhwaChapters();
       const targetIdx = currentChapterIndex + delta;
-      if (targetIdx >= 0 && targetIdx < chapters.length) {
-        openChapter(chapters[targetIdx].id);
+      if (targetIdx >= 0 && targetIdx < listChapters.length) {
+        openChapter(listChapters[targetIdx].id);
       }
     };
 
@@ -780,6 +1033,7 @@
           document.getElementById("ghTokenInput").value = savedToken;
         }
         await loadChapters();
+        renderManhwaControls();
         renderDraftPages();
         renderAdminChapters();
       } else {
@@ -866,6 +1120,10 @@
 
       clearDraftObjectUrls();
       editingChapterId = ch.id;
+      if (ch.manhwa) {
+        currentManhwa = ch.manhwa;
+        renderManhwaControls();
+      }
       document.getElementById("editorHeading").textContent = `Редактирование: Глава ${ch.number}`;
       document.getElementById("cancelEditBtn").style.display = "inline-block";
       document.getElementById("publishBtn").textContent = "Сохранить изменения";
@@ -954,7 +1212,7 @@
       const jsonText = decodeBase64ToUtf8(data.content || "");
       const parsed = JSON.parse(jsonText || "[]");
       return {
-        list: Array.isArray(parsed) ? parsed : [],
+        list: normalizeChapters(parsed),
         sha: data.sha || null
       };
     }
@@ -1043,7 +1301,9 @@
       cancelBtn.disabled = true;
 
       try {
-        const safeFolder = number.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const safeManhwa = currentManhwa.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const safeNum = number.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const safeFolder = `${safeManhwa}_${safeNum}`;
         const finalImages = [];
 
         for (let i = 0; i < draftPages.length; i++) {
@@ -1059,24 +1319,32 @@
 
         btn.textContent = "Сохраняем главу...";
         const latest = await getChaptersFileFromGitHub(token);
+        const baseList = latest.list.length ? latest.list : chapters;
         let updatedList;
 
         if (editingChapterId) {
-          updatedList = latest.list.map((ch) =>
+          updatedList = baseList.map((ch) =>
             ch.id === editingChapterId
-              ? { ...ch, number, title, images: finalImages }
+              ? { ...ch, number, title, manhwa: currentManhwa, images: finalImages }
               : ch
           );
           if (!updatedList.some((ch) => ch.id === editingChapterId)) {
-            updatedList.push({ id: editingChapterId, number, title, images: finalImages });
+            updatedList.push({
+              id: editingChapterId,
+              number,
+              title,
+              manhwa: currentManhwa,
+              images: finalImages
+            });
           }
         } else {
           updatedList = [
-            ...latest.list,
+            ...baseList,
             {
               id: "ch_" + Date.now(),
               number,
               title,
+              manhwa: currentManhwa,
               images: finalImages
             }
           ];
@@ -1086,16 +1354,19 @@
           updatedList,
           latest.sha,
           token,
-          editingChapterId ? `Update chapter ${number}` : `Publish chapter ${number}`
+          editingChapterId
+            ? `Update chapter ${number} (${currentManhwa})`
+            : `Publish chapter ${number} (${currentManhwa})`
         );
 
-        chapters = updatedList.sort((a, b) => parseFloat(a.number) - parseFloat(b.number));
+        chapters = updatedList;
+        syncManhwasList();
         const wasEditing = Boolean(editingChapterId);
         cancelEditChapter();
         showAdminMessage(
           wasEditing
             ? "Изменения сохранены! Обновлённая глава появится у всех после обновления GitHub Pages."
-            : "Готово! Глава выложена и появится у всех после обновления GitHub Pages."
+            : `Готово! Глава сохранена для «${currentManhwa}» и появится у всех после обновления GitHub Pages.`
         );
         renderCatalog();
         renderAdminChapters();
@@ -1117,14 +1388,16 @@
 
       try {
         const latest = await getChaptersFileFromGitHub(token);
-        const updatedList = latest.list.filter((ch) => ch.id !== id);
+        const baseList = latest.list.length ? latest.list : chapters;
+        const updatedList = baseList.filter((ch) => ch.id !== id);
         chaptersFileSha = await saveChaptersFileToGitHub(
           updatedList,
           latest.sha,
           token,
           `Remove chapter ${id}`
         );
-        chapters = updatedList.sort((a, b) => parseFloat(a.number) - parseFloat(b.number));
+        chapters = updatedList;
+        syncManhwasList();
         if (editingChapterId === id) {
           cancelEditChapter();
         }
@@ -1139,13 +1412,19 @@
     function renderCatalog() {
       const statusEl = document.getElementById("status");
       const listEl = document.getElementById("chaptersList");
+      const query = (document.getElementById("chapterSearchInput")?.value || "").trim();
+      const filtered = getFilteredManhwaChapters();
 
-      statusEl.textContent = chapters.length
-        ? `Доступно глав: ${chapters.length}`
-        : "Глав пока нет — зайди в админку (⋮ → ROZA88) и выложи главу из галереи.";
+      if (filtered.length === 0) {
+        statusEl.textContent = query
+          ? `По запросу «${query}» в «${currentManhwa}» глав не найдено.`
+          : `В «${currentManhwa}» пока нет глав — зайди в админку (⋮ → ROZA88) и выложи главу.`;
+      } else {
+        statusEl.textContent = `${currentManhwa} • Найдено глав: ${filtered.length}`;
+      }
 
       listEl.innerHTML = "";
-      chapters.forEach((ch) => {
+      filtered.forEach((ch) => {
         const card = document.createElement("div");
         card.className = "chapter-card";
         card.onclick = () => openChapter(ch.id);
@@ -1161,11 +1440,12 @@
     function renderAdminChapters() {
       const box = document.getElementById("adminChaptersList");
       box.innerHTML = "";
-      if (chapters.length === 0) {
-        box.innerHTML = "<div style='color:#c29fb0;font-size:14px;'>Пока глав нет</div>";
+      const list = chapters.filter((ch) => (ch.manhwa || DEFAULT_MANHWA) === currentManhwa);
+      if (list.length === 0) {
+        box.innerHTML = `<div style='color:#c29fb0;font-size:14px;'>В «${currentManhwa}» пока глав нет</div>`;
         return;
       }
-      chapters.forEach((ch) => {
+      list.forEach((ch) => {
         const row = document.createElement("div");
         row.className = "admin-item";
         row.innerHTML = `
@@ -1183,21 +1463,39 @@
       });
     }
 
+    function loadBackupFromStorage() {
+      try {
+        const savedManhwas = JSON.parse(localStorage.getItem(BACKUP_MANHWAS_KEY) || "[]");
+        if (Array.isArray(savedManhwas) && savedManhwas.length) {
+          manhwas = savedManhwas;
+        }
+        const savedChapters = JSON.parse(localStorage.getItem(BACKUP_CHAPTERS_KEY) || "[]");
+        if (Array.isArray(savedChapters) && savedChapters.length) {
+          chapters = normalizeChapters(savedChapters);
+        }
+      } catch (_) {}
+    }
+
     async function loadChapters() {
       const statusEl = document.getElementById("status");
+      loadBackupFromStorage();
+      syncManhwasList();
+      renderCatalog();
+
       try {
         const res = await fetch(`./${CHAPTERS_FILE}?t=${Date.now()}`);
         if (res.ok) {
           const data = await res.json();
-          chapters = Array.isArray(data)
-            ? data.sort((a, b) => parseFloat(a.number) - parseFloat(b.number))
-            : [];
-        } else {
-          chapters = [];
+          if (Array.isArray(data) && data.length > 0) {
+            chapters = normalizeChapters(data);
+          }
         }
+        syncManhwasList();
         renderCatalog();
       } catch (err) {
-        statusEl.textContent = "Пока нет опубликованных глав.";
+        if (chapters.length === 0 && statusEl) {
+          statusEl.textContent = "Пока нет опубликованных глав.";
+        }
       }
     }
 
